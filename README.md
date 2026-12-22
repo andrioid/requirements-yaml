@@ -1,7 +1,7 @@
 # requirements-yaml
 
-A compact, hand-editable format for a project's requirements — one file, one line
-per requirement. The format is the point; the agent skills are an addon.
+Write one line per requirement. Start with one file. Add files in subdirectories
+when an app or package needs additional capabilities or constraints.
 
 ```yaml
 functional:
@@ -10,13 +10,51 @@ functional:
       ACC-01: regain account access after losing my sign-in credential; so that I can recover without contacting support.
 ```
 
-- **`observable capability; so that value.`** — the whole requirement on one
-  line. Limits, edge cases, and acceptance criteria live outside the requirement.
-- Requirements contain only **what** ability is needed and **why** it matters.
-  Technologies, protocols, components, endpoints, data models, algorithms, UI
-  controls, test methods, and other implementation choices stay in design
-  documents, plans, and code.
-- IDs (`ACC-01`) are stable, so plans, tests, and commits can reference them.
+Functional requirements describe what a role can accomplish and why it matters.
+Keep both clauses independent of the solution. A role can also be a developer
+or consuming application. Non-functional requirements describe qualities or
+explicit mandates, including technologies, protocols and standards. Keep detailed
+design, acceptance criteria and test procedures in supporting docs and tests.
+
+## Shopping list examples
+
+Both examples contain only requirements. They describe the same 16 items,
+including one deferred capability. Choose one layout to copy. Adjust schema
+comment paths to match where you keep the optional schema.
+
+- [Flat shopping list](examples/shopping-list/flat/requirements.yaml) keeps the
+  whole product together. Optional references at the end link related items
+  in that same file. Its IDs start with an extra F so the two examples can
+  coexist here. Keep existing IDs when splitting a real specification.
+- [Monorepo](examples/shopping-list/monorepo/requirements.yaml) keeps the
+  shared shopping experience at the root. [Both apps](examples/shopping-list/monorepo/apps/requirements.yaml)
+  inherit accessibility and TypeScript constraints. [Mobile](examples/shopping-list/monorepo/apps/mobile/requirements.yaml)
+  adds offline editing and links it to a root capability and the
+  [sync package](examples/shopping-list/monorepo/packages/sync/requirements.yaml).
+  [Web](examples/shopping-list/monorepo/apps/web/requirements.yaml) adds keyboard access.
+
+## Scope and ownership
+
+The Git root defines the project. Outside Git use the highest ancestor with
+`requirements.yaml`. Every file adds to its ancestors. Directories without a file
+work too. A child can contain only `non_functional` or `docs`. Each file needs
+at least one section. Include a shared rule in the narrowest common ancestor.
+
+Agents manage the selected directory and its descendants. They read inherited
+rules and follow links across the project. Edits to ancestors or other
+out-of-scope specifications require approval. Implementation may change code
+wherever necessary for the task, after checking the rules applying there.
+Package dependencies alone create no inheritance. Evaluate each application's
+responsibility for shared capabilities separately.
+
+Use a permanent repository-wide ID like `ACC-01`. Never reuse a retired ID.
+The checker only sees current declarations. Optional `references` map locally
+declared IDs to lists of related global IDs. Use bare IDs even for deferred
+targets. Cycles are allowed. A link grants no authority to implement a
+deferred item or edit another project's requirements.
+
+- Quote YAML strings when needed, including strings containing `: ` or ` #`.
+  Prefer explicit entries over aliases. The parser limits expansion.
 - Grouped into `functional`, `non_functional`, optional `deferred`, plus any
   project-specific domain sections.
 - Optional `goals` and `non_goals` lists at the top set the project's vision and
@@ -28,10 +66,11 @@ functional:
 - An optional top-level `docs` map lists supporting material by filename
   (ubiquitous language, domain model, ADRs), each with a note on what it is and
   when to read it.
-- Quotes are optional — add them only if a clause contains `: ` or the value
-  starts with a YAML symbol.
-- Agents apply mechanical and requested edits directly and call out any other
-  change to meaning for review; they never weaken a requirement to make code pass.
+- Resolve docs relative to the declaring file. A leading slash selects the
+  repository root. URLs remain unchanged.
+- Authoring and discovery can make requested in-scope semantic changes.
+  Implementation proposes unrequested semantic changes for approval.
+  Never weaken requirements to make code pass.
 
 ## The format
 
@@ -59,28 +98,82 @@ npx skills add andrioid/requirements-yaml@requirements-discover
 - **requirements-discover** — reverse-engineer a `requirements.yaml` from an
   existing codebase.
 
-The workflow skills depend on `requirements-yaml`. Skills carry instructions and
-vendor the template and schema from the repo root (pinned to the release tag)
-rather than bundling them. The `requirements-yaml` skill additionally ships
-`scripts/check.mjs` — a read-only sensor that surfaces duplicate IDs, grammar
-drift, and (via `git grep`) which requirements the code does and does not cite.
-It reports where the file and the code disagree; it never edits either.
+The workflow skills depend on `requirements-yaml`. Its scripts include a bundled
+YAML reader. No dependency installation in the host project is needed.
 
 ## Start
 
-1. Install the skills (above).
-2. Copy `requirements.template.yaml` into your repo as `requirements.yaml`, keep
-   the header, and replace the examples with your own — write your `goals` and
-   `non_goals` yourself, or ask your agent to set up a new project and it will
-   ask you for them. To vendor it straight from a release:
-   ```
-   curl -O https://raw.githubusercontent.com/andrioid/requirements-yaml/v0.9.3/requirements.template.yaml
-   ```
-3. (Optional) vendor `requirements.schema.json` beside it for editor autocomplete
-   — the template's `$schema` field already points at it.
-4. To review a file, run the sensor
-   (`node skills/requirements-yaml/scripts/check.mjs`) for the mechanical checks,
-   and ask your agent (which now has the skill) to judge the rest against the
-   format.
+Copy [the template](requirements.template.yaml) to `requirements.yaml`, keep its
+header and replace the example sections. Optionally copy the schema alongside
+it. The skills can also guide you through this by hand.
 
-The full rules live in the format skill, `skills/requirements-yaml/SKILL.md`.
+## Checker
+
+Run with Node 22.18+ on the 22.x line or Node 24+. The checker runs directly
+from its skill directory outside `node_modules`. No TypeScript install or
+compilation is needed in the host project. Substitute the installed script path
+for the example below. Run `--help` for the command list.
+
+```sh
+checker=skills/requirements-yaml/scripts/check.mts
+node "$checker" check .
+node "$checker" check examples/shopping-list/monorepo/apps/mobile --include-inherited
+node "$checker" effective examples/shopping-list/monorepo/apps/mobile
+node "$checker" resolve OFF-01
+node "$checker" references SYNC-01 --json
+node "$checker" check . --strict --no-coverage
+```
+
+| Command | Result |
+|---|---|
+| `check [directory or file]` | Global integrity and scoped findings. Directory checks include descendants. |
+| `effective [directory]` | Inherited and local declarations, paths and source locations for that directory. |
+| `resolve ID` | Owner, statement and directly referenced requirements. |
+| `references ID` | Incoming and outgoing links with locations. |
+| `migrate-docs [directory]` | Preview path changes. Only explicit `--apply` writes files. |
+
+All commands accept `--json`. A missing command defaults to `check`. The current
+directory is the default scope. Discovery skips dependency and generated
+directories, symlinks and nested repositories. Git discovery includes tracked
+files and nonignored untracked files.
+
+| Severity | Findings | Exit |
+|---|---|---|
+| Error | Invalid structure or YAML, duplicate IDs, conflicting inherited roles, unknown reference sources or targets | 1 |
+| Warning | Grammar, roles, duplicate or self links, UNKNOWN-ID, DEFERRED-CITED, failed citation scan | 1 only with `check --strict` |
+| Info | UNCITED and unconfirmed rationale | 0 |
+
+Bad arguments, unknown lookups and operational failures exit 2. Citation
+scanning uses Git in the selected subtree. Add `--include-inherited` to check
+ancestor IDs against that same subtree. Outside Git or with `--no-coverage`,
+scanning is skipped. The scanner finds exact ID tokens under known prefixes.
+It excludes all YAML files (including copied specifications and CI workflows),
+docs directories, common prose formats and generated paths. Other fixtures or data can still look like citations. A
+citation indicates traceability. Verify behaviour separately.
+
+## Migrating nested docs
+
+Old nested files used repo-relative keys. Preview the selected subtree first.
+
+```sh
+node "$checker" migrate-docs apps
+node "$checker" migrate-docs apps --apply
+```
+
+If only the old root target exists, `docs/auth.md` becomes `/docs/auth.md`.
+A valid local-only path stays local. Review ambiguous, missing or colliding
+paths manually. The migration skips URLs and shared YAML mappings. It checks every proposed
+rewrite and destination file before writing. A failure during writes reports
+completed files. There is no automatic rollback.
+See the [changelog](CHANGELOG.md) for CLI changes.
+
+## Developing
+
+Use erasable TypeScript syntax in authored `.mts` files and explicit extensions in
+relative imports. Node strips types at runtime. Strict checking runs separately
+with `tsc --noEmit`. The generated `vendor/yaml.mjs` stays JavaScript.
+
+Run `npm ci`, `npm run typecheck`, `npm test` and `npm run build` here to test and regenerate the
+vendored bundle. Commit the generated file and licence with dependency updates.
+See [parser selection](scripts/README.md) for the comparison and rebuild checks.
+The [format skill](skills/requirements-yaml/SKILL.md) contains the authoring rules.

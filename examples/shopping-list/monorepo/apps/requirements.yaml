@@ -1,0 +1,7 @@
+# requirements-yaml — capability or constraint; so that value.
+# yaml-language-server: $schema=../../../../requirements.schema.json
+non_functional:
+  technology:
+    TECH-01: use TypeScript in both shopping apps; so that developers can share item definitions across platforms.
+  accessibility:
+    ACCESS-01: convey purchase status independently of color; so that shoppers can distinguish bought items in different lighting.

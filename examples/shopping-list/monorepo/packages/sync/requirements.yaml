@@ -1,0 +1,9 @@
+# requirements-yaml — capability or constraint; so that value.
+# yaml-language-server: $schema=../../../../../requirements.schema.json
+non_functional:
+  consistency:
+    SYNC-01: preserve independent edits to different items during synchronization; so that concurrent shopping trips do not erase each other's progress.
+
+references:
+  SYNC-01:
+    - SHARE-03

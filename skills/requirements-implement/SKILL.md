@@ -1,43 +1,36 @@
 ---
 name: requirements-implement
-description: Implement a codebase change from a requirements.yaml in the requirements-yaml format — turn a requirement's capability into a test, build until it passes, and cite the ID so the work is traceable. Use when writing or changing code to satisfy one or more requirements tracked as PREFIX-NN IDs.
-version: 0.6.0
+description: Implement and verify capabilities or mandated constraints from requirements.yaml, including work across applications and packages.
+version: 0.7.0
 ---
 
 # requirements-implement
 
-Build from a `requirements.yaml`. The **requirements-yaml** skill defines the
-file, its traceability, and the rules for changing it.
+Follow **requirements-yaml** for grammar, lookup, authority and references. Work
+one ID at a time. Start from the requested directory or the working directory.
 
-## Workflow
-
-One ID at a time:
-
-1. **Read the line** — `capability` is the ability to provide, `so that` the
-   value it must serve. Open any `docs` entries whose note covers this change.
-   The requirement names no mechanism on purpose; design is yours.
-2. **Define the check** — find limits and edge cases in existing specs and tests.
-   If acceptance criteria are missing or ambiguous in a way that matters, propose
-   them outside `requirements.yaml`. Write a test that fails now and names the ID.
-3. **Implement** until it passes. Let `so that` arbitrate: an approach that meets
-   the capability but not the value is wrong.
-4. **Cite the ID** in the test and the commit or PR.
-
-Use the sensor's `UNCOVERED` list as a worklist; re-run it afterward so the ID
-drops off.
-
-## Rules
-
-- **Non-functional IDs** need a measurable budget from the project's specs,
-  realized as an ID-cited test or check — not a vibe.
-- **Never implement `deferred` items.**
-- **`goals` steer, `non_goals` bound** — never build toward a non-goal; flag a
-  requirement that contradicts one.
-- **Keep design out of the requirement.** If the work reveals a missing
-  ability-level constraint or a requirement bug, change the line per the format
-  skill's **Changing the file** rule; the mechanism stays in code.
-
-## Done
-
-Each ID has an ID-tagged test passing under the agreed criteria and appears in the
-implementing commit. Anything unsatisfied is reported by ID with its blocker.
+1. Locate the ID globally. Read the selected scope's ancestor files, local rules,
+   applicable docs and direct references, including incoming links where relevant.
+   Follow deeper links as needed, tracking visited IDs. Resolve inherited goals,
+   non-goals, roles and constraints for every directory touched. Check for
+   contradictions before proceeding. Never implement deferred items.
+2. Establish what this part of the product must deliver. An inherited capability
+   can be shared across teams. Assess the local behaviour even if another app
+   cites the same ID. Treat UNCITED as a prompt to investigate. Check existing
+   tests and behaviour before changing either.
+3. Derive acceptance criteria from the capability, value, specs and existing
+   tests. Clarify material ambiguity outside the requirement. For functional
+   changes, write a failing behavioural test by default. For qualities and
+   mandates, choose evidence suited to the constraint, such as a benchmark,
+   type check, conformance test or documented manual inspection. If already
+   satisfied, verify it without creating artificial failures.
+4. Implement the authorized task wherever necessary, including shared packages.
+   Respect each package's applicable requirements. Dependencies and links do
+   not grant editing authority over specifications. Propose exact unrequested
+   semantic changes and wait for approval. Ancestor and out-of-scope requirement
+   edits always need approval. Never weaken a requirement to make code pass.
+5. Verify the affected behaviour and shared consumers. Cite the ID in the test
+   or check where possible and in any implementing commit or PR the user asks
+   you to create. Run the scoped checker again. Report what passed, how it was
+   verified and any unverified gaps or blockers by ID. A citation alone cannot
+   establish correctness.

@@ -1,0 +1,34 @@
+# requirements-yaml — capability or constraint; so that value.
+# yaml-language-server: $schema=../../../requirements.schema.json
+goals:
+  - Everyone in a household can shop from the same list.
+non_goals:
+  - Never place orders or handle payments for shoppers.
+
+roles:
+  shopper: A household member who can edit shared lists.
+  owner: A shopper who controls who can access a list.
+
+functional:
+  lists:
+    As a shopper, I can:
+      LIST-01: create a named shopping list; so that I can plan separate trips.
+      LIST-02: add an item and the quantity needed; so that whoever shops knows how much to buy.
+      LIST-03: change the quantity of an item; so that I can correct a mistake without starting over.
+      LIST-04: mark an item as bought; so that someone else knows to skip it.
+      LIST-05: restore an item marked as bought; so that I can correct an accidental purchase mark.
+      LIST-06: see which items still need buying; so that I can finish my trip without missing anything.
+  sharing:
+    As an owner, I can:
+      SHARE-01: invite someone to a list; so that we can shop together.
+      SHARE-02: remove someone from a list; so that I control who can see our shopping plans.
+    As a shopper, I can:
+      SHARE-03: see changes made by other shoppers; so that we avoid buying the same item twice.
+
+non_functional:
+  privacy:
+    PRIV-01: restrict list access to current members; so that household shopping habits stay private.
+
+deferred:
+  planning:
+    "[deferred] PLAN-01": shoppers can schedule recurring items; so that they remember regular purchases.

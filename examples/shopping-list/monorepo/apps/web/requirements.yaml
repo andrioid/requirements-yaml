@@ -1,0 +1,11 @@
+# requirements-yaml — capability or constraint; so that value.
+# yaml-language-server: $schema=../../../../../requirements.schema.json
+non_functional:
+  accessibility:
+    WEB-01: support keyboard-only list editing on the web; so that shoppers can maintain lists without a pointing device.
+
+references:
+  WEB-01:
+    - LIST-02
+    - LIST-03
+    - LIST-04

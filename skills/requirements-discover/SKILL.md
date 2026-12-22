@@ -1,48 +1,42 @@
 ---
 name: requirements-discover
-description: Reverse-engineer a requirements.yaml in the requirements-yaml format from an existing codebase — infer observable capabilities from code and tests and mark assumed rationale with [?] as unconfirmed; goals and non-goals stay the human's. Use when bootstrapping requirements for a codebase that has none, or reconciling a requirements file with what the code actually does.
-version: 0.6.1
+description: Discover requirements from code and tests or reconcile existing requirements.yaml files with actual behaviour across a project subtree.
+version: 0.7.0
 ---
 
 # requirements-discover
 
-Recover a `requirements.yaml` from code, following the **requirements-yaml**
-skill's grammar and its **Ability, not implementation** rule. Write the file
-directly; `[?]` marks what the code cannot tell you.
+Use **requirements-yaml** for grammar, inheritance, authority and global IDs.
+Work within the requested subtree, defaulting to the current directory. Read
+ancestor context, relevant docs and direct references first. Follow further
+links when useful, tracking visited IDs. Propose exact ancestor or out-of-scope
+edits and obtain approval before making them. Never infer goals or non-goals.
 
-## The two clauses recover unevenly
+## Discover
 
-- **capability** — read from the surface (routes, public API, CLI commands, UI
-  actions, jobs, event handlers) and tests. Code is evidence, not wording: state
-  the resulting ability, raised to implementation independence.
-- **so that** — rarely in the code. Write your best guess marked `[?]`. Never
-  fabricate confident rationale.
+1. Map observable behaviour from routes, public APIs, jobs, UI actions, CLI
+   commands and tests. Use workspace manifests to understand boundaries.
+   Package dependencies do not imply inheritance.
+2. Respect existing file boundaries. With no existing specification, start with
+   one file. Suggest useful splits before creating nested files. Avoid duplicating
+   inherited capabilities. Check the global index before allocating IDs.
+3. Describe what a role can accomplish and why it matters. Developers and
+   consuming applications can be roles. Ground the capability in evidence.
+   Source rationale or mark a best guess with `so that [?] …`.
+4. Inspect configuration, middleware and CI for evidence of qualities. Record
+   technology mandates only when confirmed by the human or project policy.
+   Keep observed implementation choices in discovery notes.
+5. Include relevant existing docs. Link related IDs from their owning file.
 
-## Method
+## Reconcile
 
-1. **Map the surface** — enumerate every entrypoint with search, not memory. This
-   is your coverage checklist.
-2. **One line per behavior** — verb-first under `As a <role>, I can:`, with
-   `so that [?] …`.
-3. **Bootstrap structure** — `snake_case` areas from module/route grouping; one
-   prefix per area (`accounts` → `ACC`) starting at `01`. Infer `non_functional`
-   from cross-cutting code: auth and rate limiting → `security`; caching,
-   pagination, timeouts → `performance`. Scan middleware, config, and CI — these
-   are the easiest to miss.
-4. **List existing docs** (glossary, domain model, API contract) in `docs`.
-5. **Leave `goals` and `non_goals` to the human** — never add them, not even from
-   the README or ADRs (format skill: **Goals and non-goals**).
-
-## Rules
-
-- Ground every clause in something you read; the only sanctioned assumption is a
-  `so that` marked `[?]`.
-- Implementation details go in discovery notes, not the file.
-- Run the sensor: `DANGLING` IDs are likely missed requirements; the `[?]` tally
-  shows how far the draft is from settled.
+Compare the same surface map against existing requirements. Preserve IDs and
+confirmed rationale. Distinguish missing requirements, implementation drift,
+conflicts, duplication and possible changes of ownership. Apply requested
+in-scope semantic work. Flag ambiguous intent for review and never rewrite a
+requirement just to match the code. Treat UNKNOWN-ID as a lead to investigate.
 
 ## Done
 
-A file that validates against the vendored `requirements.schema.json`, covers
-every entrypoint on the surface map (intentional exclusions called out), and in
-which every `so that` is sourced or marked `[?]`.
+Check the selected scope, review unconfirmed rationale and report evidence,
+unmapped behaviours and intentional exclusions. Use the schema when available.

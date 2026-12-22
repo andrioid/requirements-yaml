@@ -3,6 +3,29 @@
 Tags track the `requirements-yaml` skill version; workflow skills version
 independently.
 
+## v0.10.0
+
+- The checker, build and tests now run directly as TypeScript ES modules
+  on Node 22.18+ (22.x) or 24+. Keep the skill outside `node_modules`.
+  The bundled parser stays JavaScript. TypeScript is a development dependency.
+
+- Nested specifications inherit additively. IDs are global. Reserve the
+  `references` section for local ID keys and lists of related IDs. Rename an
+  existing custom domain section with that name before upgrading.
+- Keep functional lines solution-independent. Explicitly mandated technologies
+  and standards are valid non-functional constraints. Workflow skills 0.7.0
+  distinguish discovery from reconciliation and verification from citation.
+- Root-level paths keep their meaning. For existing nested files preview
+  `migrate-docs [dir]` and review ambiguous entries before `--apply`.
+- Replace `check.mjs [file]` with `check.mts check [file]`. No arguments now
+  check the working subtree. JSON consumers should use `files`, `scope`,
+  per-finding `file` and `line`, and `counts.errors/warnings/info` instead
+  of the old single file and integrity/grammar/coverage counts. Unconfirmed
+  items appear in findings. Use UNCITED and UNKNOWN-ID in place of UNCOVERED
+  and DANGLING. Warnings fail only under `check --strict`.
+- The checker bundles yaml and validates YAML before scanning citations.
+  Update all installed skill files together, including lib and vendor.
+
 ## v0.9.3
 
 - Schema: the `requirementText` description no longer calls the capability the

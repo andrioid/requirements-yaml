@@ -1,8 +1,10 @@
 # requirements-yaml — one line per requirement, edit by hand.
-# line:   <ID>: observable capability; so that value.
+# line:   <ID>: capability or constraint; so that value.
 # groups: functional(area -> "As a <role>, I can:" -> ID) · non_functional & domain sections(group -> ID) · deferred(area -> "[deferred] ID")
-# ids:    PREFIX-NN, uppercase, stable, never reused.
-# docs:   optional map (kept at the file's end) of <filename> -> description of what it is and when to read it.
+# ids:    PREFIX-NN, uppercase, repository-wide, stable, never reused.
+# child files add to parent requirements. Only include sections you need.
+# references: optional local ID -> list of related global IDs.
+# docs:   optional map (kept at the file's end) of <relative path, /root path or URL> -> description of what it is and when to read it.
 # goals/non_goals: optional lists, kept first, set only by the human — one distilled line each, not requirements: no IDs, no clauses.
 # roles:  optional map (kept before functional) of <role> -> who they are; names match the "As a <role>" headings.
 # yaml-language-server: $schema=./requirements.schema.json

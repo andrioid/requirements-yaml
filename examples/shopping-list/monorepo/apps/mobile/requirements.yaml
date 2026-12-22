@@ -1,0 +1,10 @@
+# requirements-yaml — capability or constraint; so that value.
+# yaml-language-server: $schema=../../../../../requirements.schema.json
+non_functional:
+  connectivity:
+    OFF-01: retain changes made in the mobile app while offline; so that shoppers can keep shopping in stores with poor reception.
+
+references:
+  OFF-01:
+    - LIST-04
+    - SYNC-01
