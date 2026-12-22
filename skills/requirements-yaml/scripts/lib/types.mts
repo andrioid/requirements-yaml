@@ -34,6 +34,7 @@ export interface Specification {
   file: string;
   path: string;
   text: string;
+  includes: (Location & { name: string })[];
   requirements: Requirement[];
   references: Reference[];
   roles: NamedEntry[];

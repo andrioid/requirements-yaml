@@ -1,7 +1,7 @@
 ---
 name: requirements-yaml
 description: Author, edit, and review scoped requirements.yaml files with inherited constraints and cross-project references — one line per requirement, grouped into functional / non_functional / deferred plus optional goals / non_goals lists, domain sections, and a docs map of supporting references. Use when creating or maintaining a requirements.yaml, adding or revising requirements, or checking that a requirements file follows the format.
-version: 0.10.0
+version: 0.11.0
 ---
 
 # requirements-yaml
@@ -18,11 +18,36 @@ override or weaken inherited rules. Flag contradictions. Package dependencies
 do not imply inheritance. Shared capabilities may require different work in
 each app. Apply relevant constraints wherever code changes.
 
-Authoring and discovery can make semantic edits within the requested scope.
-Implementation must propose unrequested semantic changes first. Mechanical
-edits within scope are fine. For ancestor and out-of-scope edits, propose the
-exact change and wait for approval. Show the diff. Never weaken or remove
-requirements to make code pass. Goals and non-goals remain human-owned.
+Explicit instructions authorize the stated work. Judge specification edits by
+which scopes they affect, including every subtree that inherits a shared rule.
+Mechanical changes such as typo fixes may touch any relevant file if they
+preserve meaning and applicability.
+
+Authoring and discovery may change meaning within the requested task and scope.
+During implementation, make only requested semantic edits and report them.
+Before changing meaning beyond the authorized task or scope, explain the intent
+and affected scopes and wait for approval. Approval covers that decision without
+requiring a second review of the wording. Show the resulting diff. Never weaken
+or remove requirements to make code pass.
+
+## Includes
+
+Use an optional non-empty `includes` list to split a specification or reuse
+standards. For example, `includes: [accounts.yaml, standards/tech.yaml]` can
+be the entire file. Resolve explicit paths relative to the declaring file.
+Use forward slashes and stay inside the project, even through symlinks.
+Reject globs, absolute paths, URLs, missing files and include cycles.
+
+Follow includes recursively for every applicable `requirements.yaml`. All
+sections apply in the consuming scope and its descendants. Count a source
+once per scope even when reached by several paths. Only `requirements.yaml`
+also starts a directory scope of its own. Preserve IDs and move reference
+sources with their declarations. Adjust doc paths to preserve their targets.
+
+Before editing shared content, check every consuming entry point and its
+descendants. Use `resolve ID` for the source and `consumers` list. For files
+without IDs follow incoming includes back to all entry points. Seek approval
+for semantic impact beyond the authorized scope.
 
 ## Line grammar
 
@@ -57,6 +82,7 @@ goals:                          # optional — the distilled vision
   - <one-line goal…>
 non_goals:                      # optional — boundaries, not roadmap
   - <one-line boundary…>
+includes: [requirements.tech.yaml]  # optional, relative to this file
 roles:                          # optional — actors named in role headings
   <role>: <who they are and their authority>
 functional:
@@ -90,10 +116,10 @@ Plain one-line YAML list items — no IDs, roles, `so that`, or `[?]`. `goals` a
 the vision the requirements serve; `non_goals` are boundaries the project will
 never cross. `non_goals` is *not ever*; `deferred` is *not yet*.
 
-Both belong to the human — they are how the human steers the project. An agent
-never writes, infers, or rewords an entry. It records one only when the human
-dictates it, word for word, and suggests candidates only when the human asks — in
-conversation, never in the file. With none dictated, the section stays absent.
+The human owns both lists. Record entries the human supplies for adoption.
+When asked, draft or refine wording in conversation and wait for human approval
+before putting it in the specification. Never infer goals or non-goals from
+code. Leave the sections absent until the human supplies or approves entries.
 
 ## Roles
 
@@ -167,9 +193,9 @@ search code manually. Review semantics independently.
 
 Vendor these into the repo root from the tag matching this skill's version:
 
-- `https://raw.githubusercontent.com/andrioid/requirements-yaml/v0.10.0/requirements.template.yaml`
+- `https://raw.githubusercontent.com/andrioid/requirements-yaml/v0.11.0/requirements.template.yaml`
   — save as `requirements.yaml`, keep its header.
-- `https://raw.githubusercontent.com/andrioid/requirements-yaml/v0.10.0/requirements.schema.json`
+- `https://raw.githubusercontent.com/andrioid/requirements-yaml/v0.11.0/requirements.schema.json`
   — optional editor aid for structure only; this skill stays authoritative.
 
 Offline, the Structure skeleton above is enough to hand-build a starter.
@@ -181,7 +207,7 @@ Offline, the Structure skeleton above is enough to hand-build a starter.
    `goals` and `non_goals`.
 2. Draft from what the user gave (pitch, README, conversation); ask only for gaps.
    Fill in this order:
-   - `goals` / `non_goals` — ask the human; record only what they dictate.
+   - `goals` / `non_goals` — ask the human; record only supplied or approved entries.
    - `roles` — only if actors differ in authority.
    - `functional` areas — `snake_case`, one prefix each (`accounts` → `ACC`), starting with an unused ID.
    - Requirements per area. Rationale the user stated is settled; rationale you

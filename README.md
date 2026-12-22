@@ -33,6 +33,34 @@ comment paths to match where you keep the optional schema.
   [sync package](examples/shopping-list/monorepo/packages/sync/requirements.yaml).
   [Web](examples/shopping-list/monorepo/apps/web/requirements.yaml) adds keyboard access.
 
+## Split or reuse a specification
+
+Use `includes` to split large files by domain or share a standard across
+projects. For example, the [composed example](examples/composed/requirements.yaml)
+uses this entire entry point:
+
+```yaml
+includes:
+  - accounts.yaml
+  - standards/requirements.tech.yaml
+```
+
+Keep a local copy of shared standards in each repository. Paths use forward
+slashes and resolve relative to the file listing them. The checker rejects
+absolute paths, URLs, globs, missing files, cycles and paths that escape the
+project, including through symlinks.
+
+Every section is available in an included file, including further `includes`.
+Each file applies once per consuming scope, even through multiple paths.
+The checker indexes each source once across the repository. Distinct files
+must still use distinct IDs. Keep reference sources with their declarations
+and adjust relative doc paths when moving entries.
+
+Directory inheritance starts at each `requirements.yaml`. Other filenames
+only contribute when included. Use a different filename for a shared file
+unless you also want its contents to apply to its own directory tree.
+Use `resolve ID` to see the consuming entry points before editing a shared rule.
+
 ## Scope and ownership
 
 The Git root defines the project. Outside Git use the highest ancestor with
@@ -41,8 +69,11 @@ work too. A child can contain only `non_functional` or `docs`. Each file needs
 at least one section. Include a shared rule in the narrowest common ancestor.
 
 Agents manage the selected directory and its descendants. They read inherited
-rules and follow links across the project. Edits to ancestors or other
-out-of-scope specifications require approval. Implementation may change code
+rules and follow links across the project. Explicit instructions authorize the stated
+work. Before changing meaning beyond the authorized task or scope, explain
+the intent and affected scopes and wait for approval. Check every scope that
+inherits a shared rule. Mechanical edits that preserve meaning and applicability
+can be made in any relevant file. Implementation may change code
 wherever necessary for the task, after checking the rules applying there.
 Package dependencies alone create no inheritance. Evaluate each application's
 responsibility for shared capabilities separately.
@@ -59,8 +90,8 @@ deferred item or edit another project's requirements.
   project-specific domain sections.
 - Optional `goals` and `non_goals` lists at the top set the project's vision and
   its boundaries — plain one-liners, not requirements (`non_goals` is *not ever*,
-  distinct from `deferred`'s *not yet*). Only the human sets them; an agent
-  records an entry only when the human dictates it.
+  distinct from `deferred`'s *not yet*). Humans set these entries. Agents can
+  draft or refine them on request and need approval before adding their wording.
 - An optional `roles` map defines the actors named in `As a <role>` headings —
   each role mapped to a one-line description of who they are and their authority.
 - An optional top-level `docs` map lists supporting material by filename
@@ -69,7 +100,9 @@ deferred item or edit another project's requirements.
 - Resolve docs relative to the declaring file. A leading slash selects the
   repository root. URLs remain unchanged.
 - Authoring and discovery can make requested in-scope semantic changes.
-  Implementation proposes unrequested semantic changes for approval.
+  Implementation requires approval for unrequested semantic edits. An explicit
+  request to implement a deferred item authorizes promoting it within scope
+  while preserving its ID. Report specification changes.
   Never weaken requirements to make code pass.
 
 ## The format
@@ -128,7 +161,7 @@ node "$checker" check . --strict --no-coverage
 |---|---|
 | `check [directory or file]` | Global integrity and scoped findings. Directory checks include descendants. |
 | `effective [directory]` | Inherited and local declarations, paths and source locations for that directory. |
-| `resolve ID` | Owner, statement and directly referenced requirements. |
+| `resolve ID` | Owner, consuming entry points, statement and directly referenced requirements. |
 | `references ID` | Incoming and outgoing links with locations. |
 | `migrate-docs [directory]` | Preview path changes. Only explicit `--apply` writes files. |
 

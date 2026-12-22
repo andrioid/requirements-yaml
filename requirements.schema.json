@@ -7,15 +7,24 @@
   "type": "object",
   "minProperties": 1,
   "properties": {
+    "includes": {
+      "description": "Explicit paths relative to this file. Each included specification applies once per scope and must stay inside the project.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^(?!/|[A-Za-z][A-Za-z0-9+.-]*:)(?=.*\\S)[^\\\\*?\\[\\]{}\\x00-\\x1f]+$"
+      }
+    },
     "goals": {
       "type": "array",
-      "description": "Optional list of project goals — the vision the requirements serve. Set only by the human; agents record entries verbatim when dictated. Free one-line statements, not requirements: no IDs, no clauses. Kept first by convention.",
+      "description": "Optional list of project goals — the vision the requirements serve. Humans supply entries or approve requested agent drafts before adoption. Free one-line statements, not requirements: no IDs, no clauses. Kept first by convention.",
       "minItems": 1,
       "items": { "$ref": "#/$defs/statement" }
     },
     "non_goals": {
       "type": "array",
-      "description": "Optional list of non-goals — boundaries the project deliberately will not cross. Set only by the human; agents record entries verbatim when dictated. Distinct from `deferred` (merely not-yet); a non-goal is not-ever. Free one-line statements, not requirements.",
+      "description": "Optional list of non-goals — boundaries the project deliberately will not cross. Humans supply entries or approve requested agent drafts before adoption. Distinct from `deferred` (merely not-yet); a non-goal is not-ever. Free one-line statements, not requirements.",
       "minItems": 1,
       "items": { "$ref": "#/$defs/statement" }
     },

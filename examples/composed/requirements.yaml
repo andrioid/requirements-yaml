@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../requirements.schema.json
+includes:
+  - accounts.yaml
+  - standards/requirements.tech.yaml

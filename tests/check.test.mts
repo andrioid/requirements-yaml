@@ -37,7 +37,7 @@ type Responses = {
     requirements: Requirement[];
     docs: { target: string }[];
   };
-  resolve: { direct: Requirement[] };
+  resolve: { direct: Requirement[]; consumers: string[] };
   references: { incoming: Link[] };
   "migrate-docs": { changes: Change[]; applied: boolean };
 };
@@ -305,4 +305,87 @@ test("explicit check ignores renamed YAML copies and retains real code citations
   assert.deepEqual(check().kinds, ["UNCITED"]);
   put("src/test.ts", "// FIX-01");
   assert.deepEqual(check().cited, ["FIX-01"]);
+});
+
+test("nested includes preserve sources, deduplicate diamonds and inherit by consumer", (t) => {
+  const { put, run, cwd } = repo(t);
+  put("requirements.yaml", "goals: [Common goal]\n");
+  put("app/requirements.yaml", "includes: [left.yaml, right.yaml]\n");
+  put("app/left.yaml", "includes: [../shared/tech.yaml]\nroles: {user: Customer}\n");
+  put("app/right.yaml", "includes: [../shared/./tech.yaml]\n" + base);
+  put("shared/tech.yaml", `functional:
+  accounts:
+    As a user, I can:
+      ACC-01: sign in; so that I can view orders.
+references: {ACC-01: [FIX-01]}
+docs: {notes.md: Read first}
+non_goals: [No ads]
+deferred:
+  future:
+    "[deferred] FUT-01": wait; so that planning can finish.
+`);
+  put("other/requirements.yaml", "includes: [../shared/tech.yaml]\nroles: {admin: Owner}\n");
+  put("app/sub/requirements.yaml", "includes: [../../shared/tech.yaml]\n");
+  const x = run("effective", "app/sub");
+  assert.equal(x.status, 0);
+  assert.equal(x.requirements.length, 3);
+  assert.equal(x.requirements[0].file, "shared/tech.yaml");
+  assert.equal(x.docs[0].target, join(cwd, "shared/notes.md"));
+  assert.equal(run("effective", "shared").requirements.length, 0);
+  assert.equal(run("check", "app", "--no-coverage").counts.deferred, 1);
+  assert.deepEqual(run("check", "app", "--no-coverage").kinds, []);
+  assert.ok(run("check", "other").kinds.includes("ROLE-UNDEFINED"));
+  const resolved = run("resolve", "ACC-01");
+  assert.equal(resolved.direct[0].id, "FIX-01");
+  assert.deepEqual(resolved.consumers, [
+    "app/requirements.yaml",
+    "app/sub/requirements.yaml",
+    "other/requirements.yaml",
+  ]);
+  assert.equal(run("references", "FIX-01").incoming.length, 1);
+  put("app/sub/requirements.yaml", "roles: {user: Conflicting}\n");
+  assert.ok(run("check").kinds.includes("ROLE-CONFLICT"));
+  put("other/extra.yaml", base);
+  put("other/requirements.yaml", "includes: [extra.yaml]\n");
+  assert.ok(run("check").kinds.includes("DUPLICATE-ID"));
+});
+
+test("includes reject cycles, missing paths, globs and repository escapes", (t) => {
+  const { put, run, cwd } = repo(t, false);
+  const outside = repo(t, false);
+  outside.put("outside.yaml", base);
+  symlinkSync(join(outside.cwd, "outside.yaml"), join(cwd, "link.yaml"));
+  put("requirements.yaml", `includes:
+  - cycle.yaml
+  - missing.yaml
+  - "../outside.yaml"
+  - link.yaml
+  - "*.yaml"
+  - https://example.com/file.yaml
+  - /absolute.yaml
+`);
+  put("cycle.yaml", "includes: [requirements.yaml]\n");
+  const x = run("check");
+  assert.equal(x.status, 1);
+  assert.equal(x.counts.requirements, 0);
+  assert.equal(x.kinds.filter((k) => k === "INVALID-INCLUDE").length, 6);
+  assert.ok(x.findings.some((f) => f.kind === "INCLUDE-CYCLE" && f.file === "cycle.yaml"));
+  put("requirements.yaml", "includes: []\n");
+  assert.ok(run("check").kinds.includes("INVALID-STRUCTURE"));
+});
+
+test("schema accepts the composed example and rejects malformed includes", () => {
+  const validate = new Ajv({ strict: false }).compile(
+    JSON.parse(readFileSync("requirements.schema.json", "utf8")),
+  );
+  for (const file of [
+    "requirements.yaml",
+    "accounts.yaml",
+    "standards/requirements.tech.yaml",
+  ]) {
+    const doc = parse(readFileSync(join("examples/composed", file), "utf8"));
+    assert.ok(validate(doc), JSON.stringify(validate.errors));
+  }
+  for (const includes of [[], [42], "file.yaml", ["*.yaml"], ["/file.yaml"]])
+    assert.equal(validate({ includes }), false);
 });

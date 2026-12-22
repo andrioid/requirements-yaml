@@ -8,8 +8,9 @@ import type {
 export type Project = ReturnType<typeof project>;
 import { execFileSync } from "node:child_process";
 import { existsSync, realpathSync, statSync, readdirSync } from "node:fs";
-import { join, dirname, relative, sep, isAbsolute } from "node:path";
-import { read } from "./parse.mts";
+import { join, dirname, relative } from "node:path";
+import { compose, within } from "./includes.mts";
+export { within };
 export const ignored = [
   ".git",
   "node_modules",
@@ -20,10 +21,6 @@ export const ignored = [
   ".turbo",
   "vendor",
 ];
-export function within(parent: string, path: string) {
-  const rel = relative(parent, path);
-  return rel !== ".." && !rel.startsWith(".." + sep) && !isAbsolute(rel);
-}
 export function git(cwd: string, ...args: string[]) {
   return execFileSync("git", args, {
     cwd,
@@ -92,18 +89,17 @@ export function project(target: string) {
   }
   if (explicit) paths.add(selected);
   if (!paths.size) throw Error("No requirements.yaml found");
-  const files = [...paths]
-    .sort()
-    .map((path) => read(relative(root, path), path));
-  const local = files.filter((f) =>
-    explicit ? f.path === selected : within(scope, f.path),
+  const { files, groups } = compose(root, [...paths].sort());
+  const selectedGroups = groups.filter(({ entry }) =>
+    explicit ? entry.path === selected : within(scope, entry.path),
   );
-  const scoped = new Set(local);
+  const scoped = new Set(selectedGroups.flatMap((g) => g.members));
+  const local = [...scoped];
   const directories = new Map<string, Specification[]>();
-  for (const f of files) {
-    const dir = dirname(f.path);
+  for (const { entry, members } of groups) {
+    const dir = dirname(entry.path);
     if (!directories.has(dir)) directories.set(dir, []);
-    directories.get(dir)!.push(f);
+    directories.get(dir)!.push(...members);
   }
   function ancestors(dir: string) {
     const chain: Specification[] = [];
@@ -111,7 +107,7 @@ export function project(target: string) {
       chain.unshift(...(directories.get(dir) ?? []));
       if (dir === root || dir === dirname(dir)) break;
     }
-    return chain;
+    return [...new Set(chain)];
   }
   const context = ancestors(scope);
   const index = new Map<string, Requirement>(),
@@ -140,49 +136,37 @@ export function project(target: string) {
     }
   }
   const uses = new Map<string, string[]>();
-  for (const file of files)
-    for (const role of file.used) {
+  for (const { entry, members } of groups)
+    for (const role of members.flatMap((f) => f.used)) {
       if (!uses.has(role.name)) uses.set(role.name, []);
-      uses.get(role.name)!.push(file.path);
+      uses.get(role.name)!.push(entry.path);
     }
-  const links: Link[] = [];
-  for (const f of files) {
-    const chain = ancestors(dirname(f.path));
-    const roles = chain.flatMap((p) => p.roles);
-    for (const r of f.roles) {
+  for (const group of groups) {
+    const { entry, members } = group;
+    const dir = dirname(entry.path);
+    const roles = ancestors(dir).flatMap((p) => p.roles);
+    for (const r of members.flatMap((f) => f.roles)) {
       const conflict = roles.find(
         (x) => x.name === r.name && x.description !== r.description,
       );
-      if (conflict && conflict.file !== r.file)
-        add(
-          r,
-          "ROLE-CONFLICT",
-          "Conflicts with " + conflict.file,
-          "error",
-          r.name,
-        );
+      if (conflict && roles.indexOf(conflict) < roles.indexOf(r))
+        add(r, "ROLE-CONFLICT", "Conflicts with " + conflict.file +
+          " in " + entry.file, "error", r.name);
       if (
-        scoped.has(f) &&
-        !uses.get(r.name)?.some((path) => within(dirname(f.path), path))
+        selectedGroups.includes(group) &&
+        !uses.get(r.name)?.some((path) => within(dir, path))
       )
-        add(
-          r,
-          "ROLE-UNUSED",
-          "No matching heading in subtree",
-          "warning",
-          r.name,
-        );
+        add(r, "ROLE-UNUSED", "No matching heading under " + entry.file,
+          "warning", r.name);
     }
-    if (scoped.has(f) && roles.length)
-      for (const r of f.used)
+    if (selectedGroups.includes(group) && roles.length)
+      for (const r of members.flatMap((f) => f.used))
         if (!roles.some((x) => x.name === r.name))
-          add(
-            r,
-            "ROLE-UNDEFINED",
-            "Missing role definition",
-            "warning",
-            r.name,
-          );
+          add(r, "ROLE-UNDEFINED", "Missing role definition in " + entry.file,
+            "warning", r.name);
+  }
+  const links: Link[] = [];
+  for (const f of files) {
     for (const r of f.references) {
       if (!f.requirements.some((x) => x.id === r.source))
         add(
@@ -218,6 +202,7 @@ export function project(target: string) {
     scope,
     tracked,
     files,
+    groups,
     local,
     context,
     index,

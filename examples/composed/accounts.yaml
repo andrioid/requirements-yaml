@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=../../requirements.schema.json
+functional:
+  accounts:
+    As a user, I can:
+      ACCOUNT-01: recover access to my account; so that I can sign in again without contacting support.
+references:
+  ACCOUNT-01: [STACK-01]

@@ -3,6 +3,15 @@
 Tags track the `requirements-yaml` skill version; workflow skills version
 independently.
 
+## v0.11.0
+
+- Compose specifications with `includes`. Rename any custom domain section
+  called `includes` before upgrading. ID lookups now report consuming entry points.
+- Workflow skills 0.8.0 base approval on the task and affected scopes.
+  Explicit implementation
+  requests can promote deferred items. Humans can approve requested drafts
+  of goals and non-goals.
+
 ## v0.10.0
 
 - The checker, build and tests now run directly as TypeScript ES modules

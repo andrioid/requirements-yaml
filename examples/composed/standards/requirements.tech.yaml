@@ -1,0 +1,4 @@
+# yaml-language-server: $schema=../../../requirements.schema.json
+non_functional:
+  technology:
+    STACK-01: use TypeScript; so that teams can share type definitions across projects.

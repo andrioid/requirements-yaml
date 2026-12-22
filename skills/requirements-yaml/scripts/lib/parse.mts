@@ -25,6 +25,7 @@ export function read(
     file,
     path,
     text,
+    includes: [],
     requirements: [],
     roles: [],
     used: [],
@@ -153,6 +154,10 @@ export function read(
           result.statements.push({ file, line: line(n), section, text });
           if (text.includes("[?]"))
             warn(n, "INVALID-STATEMENT", "Goals must be human-confirmed");
+        });
+      if (section === "includes")
+        return list(body, (name, n) => {
+          result.includes.push({ file, name, line: line(n) });
         });
       if (section === "references")
         return map(body, (source, k, targets) => {

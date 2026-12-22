@@ -55,6 +55,9 @@ function execute(p: Project, command: string, arg: string) {
   const incoming = links.filter((l) => l.id === arg);
   return {
     requirement,
+    consumers: p.groups
+      .filter(({ members }) => members.some((f) => f.file === requirement.file))
+      .map(({ entry }) => entry.file),
     outgoing,
     incoming,
     direct:
